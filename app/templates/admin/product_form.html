@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>{{ 'Edit product' if product else 'Add product' }}</h2>
+<div class="card" style="max-width:520px;">
+<form method="post" enctype="multipart/form-data">
+  <p>Name<br><input type="text" name="name" value="{{ v.name }}" required style="width:100%;"></p>
+  <p>Description<br><input type="text" name="description" value="{{ v.description }}" style="width:100%;"></p>
+  <p>Category<br>
+    <select name="category_id" required>
+      <option value="">-- choose --</option>
+      {% for c in categories %}
+      <option value="{{ c.category_id }}" {% if c.category_id == v.category_id %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+  </p>
+  <p>Supplier<br>
+    <select name="supplier_id">
+      <option value="">-- none --</option>
+      {% for s in suppliers %}
+      <option value="{{ s.supplier_id }}" {% if s.supplier_id == v.supplier_id %}selected{% endif %}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+  </p>
+  <p>Base price (Rs.)<br><input type="number" step="0.01" min="0.01" name="base_price" value="{{ v.base_price }}" required></p>
+  <p>Cost price (Rs.)<br><input type="number" step="0.01" min="0" name="cost_price" value="{{ v.cost_price }}" required></p>
+  <p>Minimum margin (%)<br><input type="number" step="0.01" min="0" name="min_margin_pct" value="{{ v.min_margin_pct }}" required></p>
+  <p>Stock<br><input type="number" min="0" name="stock" value="{{ v.stock }}" required></p>
+  <p>Low stock threshold<br><input type="number" min="0" name="low_stock_threshold" value="{{ v.low_stock_threshold }}" required></p>
+  <p><label><input type="checkbox" name="is_active" {% if v.is_active %}checked{% endif %}> Active (visible in shop)</label></p>
+  <p>Image (JPG or PNG, max 2 MB)<br><input type="file" name="image" accept=".jpg,.jpeg,.png"></p>
+  <button type="submit">Save product</button>
+</form>
+</div>
+<p><a href="/admin/products">&larr; Back to products</a></p>
+{% endblock %}

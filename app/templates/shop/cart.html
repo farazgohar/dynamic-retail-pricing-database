@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Cart</h2>
+{% if items %}
+<table border="1" cellpadding="6">
+  <tr><th>Product</th><th>Price</th><th>Quantity</th><th>Line total</th><th></th></tr>
+  {% for i in items %}
+  <tr>
+    <td>{{ i.name }}</td>
+    <td>Rs. {{ i.price }}</td>
+    <td>
+      <form method="post" action="/cart/update">
+        <input type="hidden" name="product_id" value="{{ i.product_id }}">
+        <input type="number" name="qty" value="{{ i.qty }}" min="0" style="width:60px">
+        <button type="submit">Update</button>
+      </form>
+    </td>
+    <td>Rs. {{ i.line_total }}</td>
+    <td>
+      <form method="post" action="/cart/remove">
+        <input type="hidden" name="product_id" value="{{ i.product_id }}">
+        <button type="submit">Remove</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+<p><b>Subtotal: Rs. {{ subtotal }}</b></p>
+<p><a href="/checkout">Proceed to checkout</a></p>
+{% else %}
+<p>Your cart is empty.</p>
+{% endif %}
+{% endblock %}

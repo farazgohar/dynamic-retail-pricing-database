@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="dash-dark">
+
+  <div class="dash-hero">
+    <div>
+      <div class="dash-eyebrow">Admin control center</div>
+      <h1>Good to see you, {{ current_user.full_name }}</h1>
+      <p>Live overview of sales, stock, pricing and flash deals.</p>
+    </div>
+    <div class="dash-live"><span class="live-dot"></span> Live</div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi k1">
+      <div class="kpi-ico">&#128176;</div>
+      <div class="kpi-label">Total sales</div>
+      <div class="kpi-value">Rs. {{ "{:,.2f}".format(cards.total_sales|float) }}</div>
+    </div>
+    <div class="kpi k2">
+      <div class="kpi-ico">&#129534;</div>
+      <div class="kpi-label">Total orders</div>
+      <div class="kpi-value">{{ cards.total_orders }}</div>
+    </div>
+    <div class="kpi k3">
+      <div class="kpi-ico">&#9889;</div>
+      <div class="kpi-label">Active flash sales</div>
+      <div class="kpi-value">{{ cards.active_sales }}</div>
+    </div>
+    <div class="kpi k4">
+      <div class="kpi-ico">&#128230;</div>
+      <div class="kpi-label">Low stock products</div>
+      <div class="kpi-value">{{ cards.low_stock }}</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-head"><h3>Monthly revenue</h3><span>Last 6 months</span></div>
+      <canvas id="revenueChart" height="260"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Top 5 products</h3><span>By revenue</span></div>
+      <canvas id="topChart" height="260"></canvas>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:18px;">
+    <div class="panel-head"><h3>Low stock alerts</h3><span>{{ low_stock|length }} items need restocking</span></div>
+    <div class="low-split">
+      <div class="mini-grid">
+        {% for p in low_stock %}
+          {% set pct = ((p.stock * 100) // p.low_stock_threshold) if p.low_stock_threshold else 0 %}
+          <div class="mini-card {% if p.stock <= 3 %}crit{% else %}warn{% endif %}">
+            <div class="mini-top"><span class="mini-stock">{% if p.stock == 0 %}Out{% else %}{{ p.stock }}{% endif %}</span></div>
+            <div class="mini-name">{{ p.name }}</div>
+            <div class="bar"><div class="bar-fill" style="width: {{ [pct, 100]|min }}%"></div></div>
+            <div class="mini-sup">{{ p.supplier_name or 'No supplier' }}</div>
+          </div>
+        {% else %}
+          <div class="empty">All products are well stocked.</div>
+        {% endfor %}
+      </div>
+      <div class="chart-box">
+        <div class="chart-note">
+          <b>Dark red / orange</b> = stock you have now. &nbsp;<b>Pale gold</b> = units still needed. The full bar is the threshold.
+        </div>
+        <canvas id="lowChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:18px;">
+    <div class="panel-head"><h3>Active flash sales</h3><span>The ring turns slowly. Hover to pause.</span></div>
+
+    {% set disc_list = sales|map(attribute='discount_pct')|map('float')|list %}
+    {% set avg_disc = (disc_list|sum / disc_list|length) if disc_list else 0 %}
+
+    <div class="flash-wrap">
+      <div class="flash-info">
+        <div class="info-big">{{ sales|length }}</div>
+        <div class="info-label">deals live right now</div>
+        {% if upcoming %}
+        <div class="next-line">Next deal: <b>{{ upcoming[0].name }} -{{ upcoming[0].discount_pct }}%</b><br>
+          starts in <span class="countdown" data-start="{{ upcoming[0].start_time.isoformat() }}"></span></div>
+        {% endif %}
+        <ul class="info-list">
+          {% for s in sales %}
+            <li><span class="dot-c c{{ loop.index0 % 5 }}"></span>{{ s.name }} <b>-{{ s.discount_pct }}%</b></li>
+          {% else %}
+            <li>No active flash sales right now.</li>
+          {% endfor %}
+        </ul>
+        {% if sales %}
+        <div class="avg-line">Average discount <b>{{ "%.1f"|format(avg_disc) }}%</b> across live deals</div>
+        {% endif %}
+      </div>
+
+      <div class="orbit-stage">
+        <div class="orbit-ring"></div>
+
+        <div class="pie-core">
+          <canvas id="saleChart" width="250" height="250"></canvas>
+          <div class="center-disc"><b>{{ sales|length }}</b><span>active</span></div>
+        </div>
+
+        <div class="orbit">
+          {% if sales %}{% set step = (360 // (sales|length)) %}{% else %}{% set step = 0 %}{% endif %}
+          {% for s in sales %}
+            <div class="orb-item" style="--a: {{ loop.index0 * step }}deg;">
+              <div class="orb-card c{{ loop.index0 % 5 }}">
+                <div class="sale-disc">-{{ s.discount_pct }}%</div>
+                <div class="sale-name">{{ s.name }}</div>
+                <div class="sale-timer"><span class="countdown" data-end="{{ s.end_time.isoformat() }}"></span></div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:18px;">
+    <div class="panel-head"><h3>Upcoming deals</h3><span>Starts soon, with countdowns</span></div>
+    <div class="up-grid">
+      {% for u in upcoming %}
+        <div class="up-card">
+          <div class="up-disc">-{{ u.discount_pct }}%</div>
+          <div class="up-name">{{ u.name }}</div>
+          <div class="up-start">Starts in <span class="countdown" data-start="{{ u.start_time.isoformat() }}"></span></div>
+          <div class="up-when">{{ u.start_time.strftime('%d %b, %H:%M') }} to {{ u.end_time.strftime('%d %b, %H:%M') }}</div>
+        </div>
+      {% else %}
+        <div class="empty">No upcoming deals yet. Add one from the Flash sales page with a future start time.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+var TICK = '#94a3b8', GRID = 'rgba(255,255,255,.07)';
+
+var rctx = document.getElementById('revenueChart').getContext('2d');
+var rg = rctx.createLinearGradient(0, 0, 0, 260);
+rg.addColorStop(0, '#fbbf24'); rg.addColorStop(1, '#be185d');
+new Chart(document.getElementById('revenueChart'), {
+  type: 'bar',
+  data: { labels: {{ month_labels|tojson }},
+    datasets: [{ label: 'Revenue', data: {{ month_values|tojson }}, backgroundColor: rg, borderRadius: 10, borderSkipped: false, maxBarThickness: 46 }] },
+  options: {
+    responsive: true, plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: TICK } },
+      y: { grid: { color: GRID }, ticks: { color: TICK, callback: function (v) { return 'Rs ' + (v / 1000) + 'k'; } } }
+    }
+  }
+});
+
+var tcanvas = document.getElementById('topChart');
+var tctx = tcanvas.getContext('2d');
+var hg = tctx.createLinearGradient(0, 0, 520, 0);
+hg.addColorStop(0, '#22d3ee'); hg.addColorStop(1, '#6366f1');
+new Chart(tcanvas, {
+  type: 'bar',
+  data: { labels: {{ top_labels|tojson }},
+    datasets: [{ label: 'Revenue', data: {{ top_values|tojson }}, backgroundColor: hg, borderRadius: 10, borderSkipped: false, maxBarThickness: 34 }] },
+  options: {
+    indexAxis: 'y', responsive: true, plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: GRID }, ticks: { color: TICK, callback: function (v) { return 'Rs ' + (v / 1000) + 'k'; } } },
+      y: { grid: { display: false }, ticks: { color: '#e2e8f0', font: { weight: 'bold' } } }
+    }
+  }
+});
+
+// Pie chart for active flash sales (colours match the sale cards)
+new Chart(document.getElementById('saleChart'), {
+  type: 'pie',
+  data: {
+    labels: {{ sales|map(attribute='name')|list|tojson }},
+    datasets: [{ data: {{ disc_list|tojson }},
+      backgroundColor: ['#fb7185', '#a78bfa', '#fcd34d', '#67e8f9', '#86efac'],
+      borderColor: '#0d1424', borderWidth: 4, hoverOffset: 10 }]
+  },
+  options: {
+    responsive: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: function (c) { return c.label + ': ' + c.raw + '% off'; } } }
+    }
+  }
+});
+
+// Low stock: stock now (solid) + units still needed (pale) = threshold. Static, no animation.
+new Chart(document.getElementById('lowChart'), {
+  type: 'bar',
+  data: {
+    labels: [{% for p in low_stock[:10] %}{{ (p.name ~ ' (min ' ~ p.low_stock_threshold ~ ')')|tojson }}{% if not loop.last %},{% endif %}{% endfor %}],
+    datasets: [
+      {
+        label: 'Stock now',
+        data: [{% for p in low_stock[:10] %}{{ p.stock }}{% if not loop.last %},{% endif %}{% endfor %}],
+        backgroundColor: [{% for p in low_stock[:10] %}'{{ '#e11d48' if p.stock <= 3 else '#ea580c' }}'{% if not loop.last %},{% endif %}{% endfor %}],
+        borderRadius: 6, barThickness: 20, stack: 'a'
+      },
+      {
+        label: 'Units still needed',
+        data: [{% for p in low_stock[:10] %}{{ [p.low_stock_threshold - p.stock, 0]|max }}{% if not loop.last %},{% endif %}{% endfor %}],
+        backgroundColor: 'rgba(251,191,36,.22)',
+        borderColor: 'rgba(251,191,36,.6)', borderWidth: 1,
+        borderRadius: 6, barThickness: 20, stack: 'a'
+      }
+    ]
+  },
+  options: {
+    indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: 600 },
+    plugins: {
+      legend: { labels: { color: '#cbd5e1', boxWidth: 12, usePointStyle: true } },
+      tooltip: { callbacks: {
+        label: function (c) {
+          return c.datasetIndex === 0 ? 'Stock now: ' + c.raw : 'Still needed: ' + c.raw + ' units';
+        }
+      } }
+    },
+    scales: {
+      x: { stacked: true, beginAtZero: true, grid: { color: 'rgba(255,255,255,.06)' }, ticks: { color: '#94a3b8', precision: 0 } },
+      y: { stacked: true, grid: { display: false }, ticks: { color: '#e2e8f0' } }
+    }
+  }
+});
+
+function tick() {
+  document.querySelectorAll('.countdown').forEach(function (el) {
+    var upcoming = !!el.dataset.start;
+    var target = new Date(upcoming ? el.dataset.start : el.dataset.end);
+    var diff = Math.floor((target - new Date()) / 1000);
+    if (diff <= 0) { el.textContent = upcoming ? 'Live now' : 'Ended'; return; }
+    var d = Math.floor(diff / 86400), h = Math.floor((diff % 86400) / 3600),
+        m = Math.floor((diff % 3600) / 60), s = diff % 60;
+    el.textContent = d + 'd ' + h + 'h ' + m + 'm ' + s + 's';
+  });
+}
+tick(); setInterval(tick, 1000);
+</script>
+{% endblock %}

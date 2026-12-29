@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Checkout</h2>
+<table border="1" cellpadding="6">
+  <tr><th>Product</th><th>Price</th><th>Quantity</th><th>Line total</th></tr>
+  {% for i in items %}
+  <tr>
+    <td>{{ i.name }}</td>
+    <td>Rs. {{ i.price }}</td>
+    <td>{{ i.qty }}</td>
+    <td>Rs. {{ i.line_total }}</td>
+  </tr>
+  {% endfor %}
+</table>
+<p><b>Subtotal: Rs. {{ subtotal }}</b></p>
+<form method="post">
+  <p>Coupon code: <input type="text" name="coupon" placeholder="Optional"></p>
+  <p>Payment method:
+    <select name="method">
+      <option value="COD">Cash on delivery</option>
+      <option value="card">Card (mock)</option>
+      <option value="jazzcash">JazzCash (mock)</option>
+      <option value="easypaisa">Easypaisa (mock)</option>
+    </select>
+  </p>
+  <button type="submit">Place order</button>
+</form>
+<p><a href="/cart">&larr; Back to cart</a></p>
+{% endblock %}

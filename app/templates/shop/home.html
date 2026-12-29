@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block content %}
+{% if not term and not cat and not deals %}
+<div class="hero">
+  <div class="hero-card c1">
+    <h3>Flash sales are live</h3>
+    <p>Limited time discounts on selected products. Countdowns show how long each deal lasts.</p>
+    <a href="/?deals=1">Shop today's deals</a>
+  </div>
+  <div class="hero-card c2">
+    <h3>Checkout in seconds</h3>
+    <p>Use a coupon code, choose cash on delivery or a mock wallet, and track every order.</p>
+    <a href="/cart">Go to cart</a>
+  </div>
+  <div class="hero-card c3">
+    <h3>Fair, smart pricing</h3>
+    <p>Prices respond to stock levels and loyalty, and never fall below cost plus margin.</p>
+    <a href="/orders">Track my orders</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="cat-row">
+  <a class="cat-card {% if not cat %}active{% endif %}" href="/">All</a>
+  <a class="cat-card {% if deals %}active{% endif %}" href="/?deals=1">Deals</a>
+  {% for c in categories %}
+  <a class="cat-card {% if cat == c.category_id %}active{% endif %}" href="/?cat={{ c.category_id }}">{{ c.name }}</a>
+  {% endfor %}
+</div>
+
+<div class="section-head">
+  <h2>
+    {% if term %}Results for "{{ term }}"
+    {% elif deals %}Today's deals
+    {% else %}Recommended for you{% endif %}
+  </h2>
+  <span>{{ products|length }} items</span>
+</div>
+
+<div class="product-grid">
+{% for p in products %}
+  <div class="product-card">
+    {% if p.image_url %}
+      <img src="{{ p.image_url }}" alt="{{ p.name }}">
+    {% else %}
+      <div class="no-image">No image</div>
+    {% endif %}
+    <h4><a href="/product/{{ p.product_id }}">{{ p.name }}</a></h4>
+    {% if p.avg_rating %}
+      <div><span class="stars">{{ ('&#9733;' * (p.avg_rating|round|int) ~ '&#9734;' * (5 - p.avg_rating|round|int))|safe }}</span>
+      <span class="rev-count">{{ p.review_count }}</span></div>
+    {% endif %}
+    {% if p.flash_discount %}
+      <div style="margin:6px 0;"><span class="badge-sale">Deal -{{ p.flash_discount }}%</span></div>
+      <div class="price">Rs. {{ p.current_price }} <span class="old-price"><s>Rs. {{ p.base_price }}</s></span></div>
+      <div style="font-size:13px;color:#565959;">Ends in <span class="countdown" data-end="{{ p.flash_end.isoformat() }}"></span></div>
+    {% else %}
+      <div class="price">Rs. {{ p.current_price }}</div>
+    {% endif %}
+  </div>
+{% else %}
+  <p>No products found.</p>
+{% endfor %}
+</div>
+<script>
+function tick() {
+  document.querySelectorAll('.countdown').forEach(function (el) {
+    var diff = Math.floor((new Date(el.dataset.end) - new Date()) / 1000);
+    if (diff <= 0) { el.textContent = 'Ended'; return; }
+    var d = Math.floor(diff / 86400);
+    var h = Math.floor((diff % 86400) / 3600);
+    var m = Math.floor((diff % 3600) / 60);
+    var s = diff % 60;
+    el.textContent = d + 'd ' + h + 'h ' + m + 'm ' + s + 's';
+  });
+}
+tick();
+setInterval(tick, 1000);
+</script>
+{% endblock %}

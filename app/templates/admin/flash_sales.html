@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Flash sales</h2>
+<div class="card" style="margin-bottom:20px;">
+  <h3 style="margin-top:0;">Create flash sale</h3>
+  <form method="post" action="/admin/flash-sales/new">
+    <p>Product
+      <select name="product_id" required>
+        <option value="">-- choose --</option>
+        {% for p in products %}<option value="{{ p.product_id }}">{{ p.name }}</option>{% endfor %}
+      </select>
+    </p>
+    <p>Discount % (1 to 95) <input type="number" step="0.01" min="1" max="95" name="discount_pct" required></p>
+    <p>Starts at <input type="datetime-local" name="start_time" required></p>
+    <p>Ends at <input type="datetime-local" name="end_time" required></p>
+    <button type="submit">Create sale</button>
+  </form>
+  <p style="color:#555;">The price is never allowed below the floor (cost price plus minimum margin).</p>
+</div>
+
+<table>
+  <tr><th>Product</th><th>Discount</th><th>Starts</th><th>Ends</th><th>Status</th></tr>
+  {% for s in sales %}
+  <tr>
+    <td>{{ s.name }}</td>
+    <td>{{ s.discount_pct }}%</td>
+    <td>{{ s.start_time.strftime('%d %b %Y, %H:%M') }}</td>
+    <td>{{ s.end_time.strftime('%d %b %Y, %H:%M') }}</td>
+    <td>{% if s.start_time > now %}<span class="stock-low">Upcoming</span>{% elif s.end_time < now %}Ended{% else %}<span class="stock-ok">Active</span>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">No flash sales yet.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

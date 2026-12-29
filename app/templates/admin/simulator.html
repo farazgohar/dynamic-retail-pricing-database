@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Price what-if simulator</h2>
+<p>Choose a product and a discount to see the projected units, revenue and margin for the next 30 days.</p>
+<div class="card" style="max-width:520px;">
+<form method="post">
+  <p>Product
+    <select name="product_id" required>
+      <option value="">-- choose --</option>
+      {% for p in products %}
+      <option value="{{ p.product_id }}" {% if form.product_id and form.product_id|int == p.product_id %}selected{% endif %}>{{ p.name }}</option>
+      {% endfor %}
+    </select>
+  </p>
+  <p>Discount % (0 to 95) <input type="number" step="0.01" min="0" max="95" name="discount_pct" value="{{ form.discount_pct or '' }}" required></p>
+  <button type="submit">Simulate</button>
+</form>
+</div>
+
+{% if error %}<p class="flash">{{ error }}</p>{% endif %}
+
+{% if result %}
+<h3>Result for {{ result.name }}</h3>
+<table>
+  <tr><th>Item</th><th>Value</th></tr>
+  <tr><td>Current price</td><td>Rs. {{ result.current_price }}</td></tr>
+  <tr><td>New price after discount</td><td>Rs. {{ result.new_price }}</td></tr>
+  <tr><td>Floor (cost plus minimum margin)</td><td>Rs. {{ result.floor }}</td></tr>
+  <tr><td>Units in 30 days, no discount (last 180 days average)</td><td>{{ result.baseline_units_30 }}</td></tr>
+  <tr><td>Projected units in 30 days</td><td>{{ result.projected_units_30 }}</td></tr>
+  <tr><td>Projected revenue</td><td>Rs. {{ result.projected_revenue }}</td></tr>
+  <tr><td>Projected margin</td><td>Rs. {{ result.projected_margin }}</td></tr>
+</table>
+{% if result.below_floor %}<p class="stock-out"><b>Warning: the new price is below the floor. The database will reject this price.</b></p>{% endif %}
+<p style="color:#555;"><small>Assumption: sales rise by 2% for every 1% of discount. This is a demo assumption. A real elasticity needs more sales data.</small></p>
+{% endif %}
+{% endblock %}

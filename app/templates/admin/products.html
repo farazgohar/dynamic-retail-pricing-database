@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Manage products</h2>
+<p><a href="/admin/products/new">+ Add product</a> | <a href="/admin/categories">Manage categories</a> | <a href="/admin/">Dashboard</a></p>
+<form method="get">
+  <input type="text" name="q" value="{{ term }}" placeholder="Search by name">
+  <button type="submit">Search</button>
+</form>
+<table>
+  <tr><th>ID</th><th>Name</th><th>Category</th><th>Supplier</th><th>Price</th><th>Cost</th><th>Stock</th><th>Status</th><th></th></tr>
+  {% for p in products %}
+  <tr>
+    <td>{{ p.product_id }}</td>
+    <td>{{ p.name }}</td>
+    <td>{{ p.category }}</td>
+    <td>{{ p.supplier or '-' }}</td>
+    <td>Rs. {{ p.current_price }}</td>
+    <td>Rs. {{ p.cost_price }}</td>
+    <td>{{ p.stock }}</td>
+    <td>{% if p.is_active %}Active{% else %}Hidden{% endif %}</td>
+    <td>
+      <a href="/admin/products/{{ p.product_id }}/edit">Edit</a>
+      {% if p.is_active %}
+      <form method="post" action="/admin/products/{{ p.product_id }}/delete" style="display:inline"
+            onsubmit="return confirm('Hide this product from the shop?');">
+        <button type="submit">Hide</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="9">No products found.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

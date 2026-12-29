@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Customer segments (RFM)</h2>
+<p>Segments come from recency (days since last order), frequency (number of orders) and monetary value (total spend).</p>
+
+<h3>Summary</h3>
+<table>
+  <tr><th>Segment</th><th>Customers</th><th>Average spend</th><th>Average orders</th></tr>
+  {% for s in summary %}
+  <tr><td>{{ s.segment }}</td><td>{{ s.customers }}</td><td>Rs. {{ s.avg_spend }}</td><td>{{ s.avg_orders }}</td></tr>
+  {% else %}
+  <tr><td colspan="4">No customers with orders yet.</td></tr>
+  {% endfor %}
+</table>
+
+<h3>Segment price rules</h3>
+<table>
+  <tr><th>Segment</th><th>Product ID</th><th>Adjustment %</th><th>Status</th></tr>
+  {% for r in rules %}
+  <tr><td>{{ r.segment }}</td><td>{{ r.product_id or 'All products' }}</td><td>{{ r.adjust_pct }}%</td>
+      <td>{% if r.is_active %}Active{% else %}Off{% endif %}</td></tr>
+  {% else %}
+  <tr><td colspan="4">No segment rules. Add them on the Pricing page.</td></tr>
+  {% endfor %}
+</table>
+
+<h3>Customers (top 200 by spend)</h3>
+<table>
+  <tr><th>Name</th><th>Email</th><th>Segment</th><th>Recency (days)</th><th>Orders</th><th>Total spend</th></tr>
+  {% for c in customers %}
+  <tr><td>{{ c.full_name }}</td><td>{{ c.email }}</td><td>{{ c.segment }}</td><td>{{ c.recency_days }}</td><td>{{ c.frequency }}</td><td>Rs. {{ c.monetary }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

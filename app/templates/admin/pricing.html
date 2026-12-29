@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Pricing rules</h2>
+<p>Stock rules raise the price when stock reaches the low stock threshold. Aging rules mark down products with no orders in the last 30 days. Segment rules apply to customer segments.</p>
+
+<div class="card" style="margin-bottom:20px;">
+  <h3 style="margin-top:0;">Add rule</h3>
+  <form method="post" action="/admin/pricing/new">
+    <p>Rule type
+      <select name="rule_type" required>
+        <option value="stock">Stock (price increase, e.g. 10)</option>
+        <option value="segment">Segment (e.g. 10 or -10)</option>
+        <option value="aging">Aging (markdown, e.g. -15)</option>
+      </select>
+    </p>
+    <p>Segment (only for segment rules)
+      <select name="segment">
+        <option value="">-- none --</option>
+        {% for s in segments %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+      </select>
+    </p>
+    <p>Product ID (only for segment rules, blank = all products)
+      <input type="number" name="product_id" min="1">
+    </p>
+    <p>Percentage
+      <input type="number" step="0.01" name="adjust_pct" required>
+    </p>
+    <button type="submit">Add rule</button>
+  </form>
+</div>
+
+<h3>Rules</h3>
+<table>
+  <tr><th>ID</th><th>Type</th><th>Segment</th><th>Product</th><th>Percentage</th><th>Status</th><th>Actions</th></tr>
+  {% for r in rules %}
+  <tr>
+    <td>{{ r.rule_id }}</td>
+    <td>{{ r.rule_type|capitalize }}</td>
+    <td>{{ r.segment or '-' }}</td>
+    <td>{{ r.product_name or 'All products' }}</td>
+    <td>
+      <form method="post" action="/admin/pricing/{{ r.rule_id }}/update">
+        <input type="number" step="0.01" name="adjust_pct" value="{{ r.adjust_pct }}" style="width:90px;">
+        <button type="submit">Save</button>
+      </form>
+    </td>
+    <td>{% if r.is_active %}<span class="stock-ok">Active</span>{% else %}<span class="stock-out">Off</span>{% endif %}</td>
+    <td>
+      <form method="post" action="/admin/pricing/{{ r.rule_id }}/toggle" style="display:inline;">
+        <button type="submit">{% if r.is_active %}Turn off{% else %}Turn on{% endif %}</button>
+      </form>
+      {% if r.rule_type == 'aging' %}
+      <form method="post" action="/admin/pricing/{{ r.rule_id }}/apply-aging" style="display:inline;"
+            onsubmit="return confirm('Apply this markdown to all products with no orders in the last 30 days?');">
+        <button type="submit">Apply now</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7">No pricing rules yet.</td></tr>
+  {% endfor %}
+</table>
+
+<h3>Coupons</h3>
+<div class="card" style="margin-bottom:20px;">
+  <h3 style="margin-top:0;">Add coupon</h3>
+  <form method="post" action="/admin/coupons/new">
+    <p>Code <input type="text" name="code" required></p>
+    <p>Discount % <input type="number" step="0.01" min="0.01" max="100" name="discount_pct" required></p>
+    <p>Minimum order (Rs.) <input type="number" step="0.01" min="0" name="min_order" value="0"></p>
+    <p>Usage limit <input type="number" min="1" name="usage_limit" value="100"></p>
+    <p>Expires on <input type="date" name="expires_on" required></p>
+    <button type="submit">Create coupon</button>
+  </form>
+</div>
+
+<table>
+  <tr><th>Code</th><th>Discount</th><th>Minimum order</th><th>Used</th><th>Expires on</th><th>Status</th></tr>
+  {% for c in coupons %}
+  <tr>
+    <td>{{ c.code }}</td>
+    <td>{{ c.discount_pct }}%</td>
+    <td>Rs. {{ c.min_order }}</td>
+    <td>{{ c.used_count }} / {{ c.usage_limit }}</td>
+    <td>{{ c.expires_on }}</td>
+    <td>{% if c.expires_on < today %}<span class="stock-out">Expired</span>{% elif c.used_count >= c.usage_limit %}<span class="stock-low">Limit reached</span>{% else %}<span class="stock-ok">Valid</span>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6">No coupons yet.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
